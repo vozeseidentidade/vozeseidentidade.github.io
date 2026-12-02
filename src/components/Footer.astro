@@ -1,0 +1,170 @@
+---
+import { site } from '../data/site.js';
+import { withBase } from '../utils/url.js';
+const year = new Date().getFullYear();
+const contactAvailable = site.contactEnabled && Boolean(site.contactEmail.trim()) && !site.contactEmail.toLowerCase().endsWith('.example');
+---
+
+<footer class="footer">
+  <div class="wrap footer__grid">
+    <div class="footer__id">
+      {site.showFooterLogo ? (
+        <a class="footer__logo-link" href={withBase('')} aria-label={`${site.name}, página inicial`}>
+          <img class="footer__logo" src={withBase(site.logoPath)} alt={site.name} width="140" height="140" loading="lazy" decoding="async" />
+        </a>
+      ) : (
+        <p class="footer__brand">Vozes <span>e Identidade</span></p>
+      )}
+      <p class="footer__tag">{site.tagline}</p>
+    </div>
+
+    <nav class="footer__nav" aria-label="Rodapé">
+      <ul role="list">
+        {site.nav.map((item) => (
+          <li><a href={item.href}>{item.label}</a></li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="footer__contact">
+      <h2>Entre em contato</h2>
+      <p>É artista da região e gostaria de compartilhar sua história? Entre em contato com nossa equipe.</p>
+      {contactAvailable ? (
+        <a class="footer__email" href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
+      ) : (
+        <div class="footer__email-demo">
+          <span class="footer__email">{site.contactEmail}</span>
+          <small>E-mail ilustrativo — contato ainda indisponível.</small>
+        </div>
+      )}
+      <p class="footer__note">
+        Projeto de extensão da {site.institution}.<br />
+        Itabuna e Ilhéus, Bahia.
+      </p>
+    </div>
+  </div>
+
+  <div class="wrap footer__bottom">
+    <p>© {year} {site.name}</p>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    --footer-bg: var(--tinta);
+    --footer-text: var(--papel);
+    --footer-muted: var(--giz);
+    --footer-link: var(--giz-claro);
+    --footer-accent: var(--amarelo);
+    --footer-rule: rgb(244 239 230 / 0.12);
+    padding-block: 3rem 2rem;
+    background: var(--footer-bg);
+    color: var(--footer-text);
+    border-top: 1px solid var(--footer-rule);
+  }
+  .footer__grid {
+    display: grid;
+    gap: 2rem;
+  }
+  .footer__logo-link {
+    display: inline-block;
+    text-decoration: none;
+  }
+  .footer__logo {
+    width: 140px;
+    height: 140px;
+    object-fit: contain;
+  }
+  .footer__brand {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1.5rem;
+    line-height: 1.1;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .footer__brand span {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.9375rem;
+    letter-spacing: 0.08em;
+    color: var(--footer-accent);
+  }
+  .footer__tag {
+    margin-top: 0.75rem;
+    max-width: 22rem;
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    color: var(--footer-muted);
+  }
+  .footer__nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+  }
+  .footer__nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-family: var(--font-display);
+    font-weight: 600;
+    text-decoration: none;
+    color: var(--footer-link);
+  }
+  .footer__contact {
+    min-width: 0;
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: var(--footer-muted);
+  }
+  .footer__contact h2 {
+    font-size: 1rem;
+    color: var(--footer-text);
+    margin-bottom: 0.5rem;
+    font-weight: 700;
+  }
+  .footer__email {
+    display: block;
+    margin-top: 0.65rem;
+    font-weight: 600;
+    color: var(--footer-accent);
+    overflow-wrap: anywhere;
+  }
+  .footer__email-demo small {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.8125rem;
+  }
+  .footer__note {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--footer-rule);
+  }
+  .footer__bottom {
+    margin-top: 2.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--footer-rule);
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    color: var(--footer-muted);
+  }
+  @media (min-width: 48em) {
+    .footer__grid {
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.35fr);
+      align-items: start;
+      gap: clamp(1.5rem, 4vw, 3rem);
+    }
+    .footer__nav ul {
+      flex-direction: column;
+      gap: 0;
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .footer__nav a:hover, a.footer__email:hover {
+      color: var(--footer-accent);
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+  }
+</style>

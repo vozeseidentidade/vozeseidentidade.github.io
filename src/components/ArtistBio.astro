@@ -1,0 +1,196 @@
+---
+// Biografia em seções. A página divide as seções em duas partes
+// (antes e depois da frase de destaque); por isso este componente é usado duas vezes.
+//
+// sections: [{ heading, paragraphs: [{ text, source }] }]
+// title:    título da biografia (só na primeira parte)
+// photo:    (opcional) foto entre as seções: { src, width, height, alt, caption, index }
+//           "index" = posição da seção depois da qual a foto aparece (0 = depois da primeira)
+const { sections, title, id, photo } = Astro.props;
+const leadFirst = sections[0] && sections[0].paragraphs.length <= 1;
+---
+
+<section class="bio surface-paper" id={id} aria-labelledby={title ? `${id}-titulo` : undefined}>
+  <div class="wrap">
+    {
+      title && (
+        <header class="bio__head">
+          <p class="eyebrow eyebrow--paper">Biografia</p>
+          <h2 class="bio__title" id={`${id}-titulo`}>
+            {title}
+          </h2>
+        </header>
+      )
+    }
+
+    {
+      sections.map((section, i) => (
+        <>
+          <div class:list={['bio__section', { 'bio__section--lead': leadFirst && i === 0 && title }]}>
+            {section.heading && <h3 class="bio__heading">{section.heading}</h3>}
+            <div class="bio__text">
+              {section.paragraphs.map((p) => (
+                <p class="bio__p">
+                  {p.text}
+                  {p.source && <cite class="bio__source">Fonte: {p.source}</cite>}
+                </p>
+              ))}
+            </div>
+          </div>
+          {photo && i === photo.index && (
+            <figure class="bio__figure">
+              <div class="bio__figure-inner">
+                <img
+                  src={photo.src}
+                  alt={photo.alt}
+                  width={photo.width}
+                  height={photo.height}
+                  loading="lazy"
+                  decoding="async"
+                />
+                {photo.caption && <figcaption class="bio__caption">{photo.caption}</figcaption>}
+              </div>
+            </figure>
+          )}
+        </>
+      ))
+    }
+  </div>
+</section>
+
+<style>
+  .bio {
+    background: var(--papel);
+    color: var(--texto-papel);
+    padding-block: clamp(2.5rem, 7vw, 5rem);
+  }
+
+  .bio__head {
+    margin-bottom: 2.25rem;
+    max-width: 52rem;
+  }
+
+  .bio__title {
+    margin-top: 0.75rem;
+    font-weight: 800;
+    font-size: clamp(1.75rem, 1rem + 3vw, 3rem);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+  }
+
+  .bio__section + .bio__section {
+    margin-top: 2.5rem;
+  }
+
+  /* Foto entre as seções: mantém a proporção original, com altura limitada */
+  .bio__figure {
+    margin: 2.5rem 0 0;
+  }
+
+  .bio__figure + .bio__section {
+    margin-top: 2.5rem;
+  }
+
+  .bio__figure-inner {
+    width: fit-content;
+    max-width: 100%;
+  }
+
+  .bio__figure img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: min(75vh, 40rem);
+    border-radius: var(--radius);
+    background: rgb(20 18 16 / 0.08);
+  }
+
+  .bio__caption {
+    margin-top: 0.625rem;
+    font-family: var(--font-display);
+    font-size: 0.875rem;
+    line-height: 1.4;
+    color: var(--texto-papel-2);
+  }
+
+  .bio__heading {
+    margin-bottom: 0.875rem;
+    font-weight: 700;
+    font-size: 1.25rem;
+    line-height: 1.2;
+  }
+
+  /* Barra de acento acima de cada subtítulo */
+  .bio__heading::before {
+    content: '';
+    display: block;
+    width: 2.5rem;
+    height: 0.25rem;
+    margin-bottom: 0.75rem;
+    background: var(--acc, var(--tinta));
+  }
+
+  .bio__p {
+    max-width: 40rem;
+    font-size: 1.1875rem;
+    line-height: 1.7;
+  }
+
+  .bio__p + .bio__p {
+    margin-top: 1.1em;
+  }
+
+  .bio__section--lead .bio__p:first-child {
+    font-size: 1.375rem;
+    line-height: 1.55;
+  }
+
+  .bio__source {
+    display: block;
+    margin-top: 0.35rem;
+    font-family: var(--font-display);
+    font-style: normal;
+    font-size: 0.8125rem;
+    color: var(--texto-papel-2);
+  }
+
+  /* Computador: subtítulo na margem esquerda, texto na coluna de leitura */
+  @media (min-width: 64em) {
+    .bio__figure {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 2rem;
+    }
+
+    .bio__figure-inner {
+      grid-column: 5 / 12;
+    }
+
+    .bio__figure img {
+      max-height: min(70vh, 36rem);
+    }
+
+    .bio__section {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 2rem;
+    }
+
+    .bio__heading {
+      grid-column: 1 / 5;
+      align-self: start;
+      position: sticky;
+      top: calc(var(--header-h) + 1.5rem);
+      padding-right: 1rem;
+    }
+
+    .bio__text {
+      grid-column: 5 / 12;
+    }
+
+    .bio__section--lead .bio__p:first-child {
+      font-size: 1.5rem;
+    }
+  }
+</style>

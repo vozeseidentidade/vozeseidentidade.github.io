@@ -1,0 +1,19 @@
+<button type="button" class="back-top" aria-label="Voltar ao topo da página" title="Voltar ao topo" data-back-top hidden>
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" /></svg>
+</button>
+<script>
+  const topButton = document.querySelector('[data-back-top]');
+  if (topButton instanceof HTMLButtonElement) {
+    const update = () => { topButton.hidden = window.scrollY < 400; };
+    window.addEventListener('scroll', update, { passive: true });
+    update();
+    topButton.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    });
+  }
+</script>
+<style>
+  .back-top { position: fixed; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 40; width: 46px; height: 46px; display: grid; place-items: center; background: #301918; color: #f4efe6; border: 1px solid #84332e; border-radius: 4px; box-shadow: 0 3px 12px #0003; }
+  .back-top[hidden], :global(html.menu-open) .back-top { display: none; }
+  .back-top:hover { background: #702b27; }
+</style>

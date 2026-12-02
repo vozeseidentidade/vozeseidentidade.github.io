@@ -1,0 +1,360 @@
+---
+const { artist } = Astro.props;
+---
+
+<section class="comments" id="comentarios" aria-labelledby="comentarios-titulo">
+  <div class="wrap">
+    <h2 class="comments__title" id="comentarios-titulo">Comentários</h2>
+    <p class="comments__intro">
+      Deixe uma mensagem sobre a história de {artist.name}. Não é preciso criar conta: basta informar
+      um nome ou apelido.
+    </p>
+
+    <p class="comments__notice" id="comentarios-aviso" role="note">
+      Cada mensagem será analisada antes de aparecer aqui.
+    </p>
+
+    <form class="comments__form" data-artist={artist.slug} aria-describedby="comentarios-aviso">
+      <fieldset>
+        <legend class="visually-hidden">Escreva um comentário</legend>
+
+        <div class="field">
+          <label for="comentario-nome">Nome ou apelido</label>
+          <input
+            id="comentario-nome"
+            name="nome"
+            type="text"
+            minlength="2" maxlength="50" required
+            autocomplete="nickname"
+          />
+        </div>
+
+        <div class="field">
+          <label for="comentario-mensagem">Mensagem</label>
+          <textarea id="comentario-mensagem" name="mensagem" rows="5" minlength="3" maxlength="1000" required aria-describedby="comentario-contagem"></textarea>
+          <p class="field__count" id="comentario-contagem"><span data-count>0</span> / 1000 caracteres</p>
+        </div>
+
+        <div class="comments__verification" data-sitekey={import.meta.env.PUBLIC_TURNSTILE_SITE_KEY}></div>
+        <button class="btn btn--solid" type="submit" disabled>Enviar comentário</button>
+      </fieldset>
+    </form>
+    <p class="comments__status" role="status" aria-live="polite"></p>
+    <p class="comments__count" aria-live="polite" hidden></p>
+    <div class="comments__list" aria-live="polite">Carregando comentários...</div>
+    <p class="comments__list-status" role="status" aria-live="polite"></p>
+    <button class="btn btn--line comments__more" type="button" hidden>Carregar mais comentários</button>
+  </div>
+</section>
+
+<script>
+  import { supabase } from '../lib/supabase.js';
+
+  const form = document.querySelector<HTMLFormElement>('.comments__form');
+  const status = document.querySelector<HTMLElement>('.comments__status');
+  const list = document.querySelector<HTMLElement>('.comments__list');
+  const widget = document.querySelector<HTMLElement>('.comments__verification');
+  const button = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
+  const turnstile = () => (window as any).turnstile;
+  let widgetId: string | undefined;
+  let token = '';
+  let sending = false;
+
+  if (form && status && list && widget && button) {
+    const artist = form.dataset.artist;
+    const PAGE_SIZE = 5;
+    const count = document.querySelector<HTMLElement>('.comments__count');
+    const moreButton = document.querySelector<HTMLButtonElement>('.comments__more');
+    const listStatus = document.querySelector<HTMLElement>('.comments__list-status');
+    const messageField = form.querySelector<HTMLTextAreaElement>('#comentario-mensagem');
+    const counter = form.querySelector<HTMLElement>('[data-count]');
+    const seen = new Set<string>();
+    let loaded = 0;
+    let total: number | null = null;
+    let loading = false;
+    let lastBatchFull = false;
+
+    // Contador de caracteres da mensagem
+    const updateCounter = () => {
+      if (messageField && counter) {
+        counter.textContent = String(messageField.value.length);
+        counter.parentElement?.classList.toggle('is-near', messageField.value.length >= 900);
+      }
+    };
+    messageField?.addEventListener('input', updateCounter);
+    form.addEventListener('reset', () => setTimeout(updateCounter, 0));
+    const updateButton = () => { button.disabled = sending || !token; };
+    const renderComment = (comment: { author_name: string; content: string; created_at: string }) => {
+      const article = document.createElement('article');
+      article.className = 'comment-entry';
+      const name = document.createElement('strong');
+      name.textContent = comment.author_name;
+      const date = document.createElement('time');
+      date.dateTime = comment.created_at;
+      date.textContent = new Date(comment.created_at).toLocaleDateString('pt-BR');
+      const message = document.createElement('p');
+      message.textContent = comment.content;
+      article.append(name, date, message);
+      return article;
+    };
+
+    const updateMeta = () => {
+      if (count) {
+        if (total && total > 0) {
+          const label = total === 1 ? '1 comentário' : `${total} comentários`;
+          count.textContent = total > loaded ? `${label} · exibindo ${loaded}` : label;
+          count.hidden = false;
+        } else {
+          count.hidden = true;
+        }
+      }
+      if (moreButton) {
+        const hasMore = total !== null ? loaded < total : lastBatchFull;
+        moreButton.hidden = !hasMore;
+        moreButton.disabled = false;
+        moreButton.textContent = 'Carregar mais comentários';
+      }
+    };
+
+    // Busca 5 comentários aprovados por vez (os mais recentes primeiro)
+    const loadComments = async (more = false) => {
+      if (loading) return;
+      loading = true;
+      if (listStatus) listStatus.textContent = '';
+      if (more && moreButton) {
+        moreButton.disabled = true;
+        moreButton.textContent = 'Carregando...';
+      }
+      try {
+        const from = more ? loaded : 0;
+        const { data, error, count: totalCount } = await supabase.from('comments')
+          .select('author_name, content, created_at', { count: 'exact' })
+          .eq('artist_slug', artist).eq('approved', true)
+          .order('created_at', { ascending: false })
+          .range(from, from + PAGE_SIZE - 1);
+        if (error) throw error;
+        if (!more) {
+          list.replaceChildren();
+          seen.clear();
+          loaded = 0;
+        }
+        if (typeof totalCount === 'number') total = totalCount;
+        for (const comment of data ?? []) {
+          // Evita repetir um comentário caso a ordem mude entre uma busca e outra
+          const key = `${comment.created_at}|${comment.author_name}|${comment.content}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          list.append(renderComment(comment));
+        }
+        loaded = from + (data?.length ?? 0);
+        lastBatchFull = (data?.length ?? 0) === PAGE_SIZE;
+        if (!list.children.length) list.textContent = 'Nenhum comentário publicado ainda.';
+        updateMeta();
+      } catch {
+        if (more) {
+          if (listStatus) listStatus.textContent = 'Não foi possível carregar mais comentários. Tente novamente.';
+          if (moreButton) {
+            moreButton.disabled = false;
+            moreButton.textContent = 'Carregar mais comentários';
+          }
+        } else {
+          list.textContent = 'Não foi possível carregar os comentários. Tente recarregar a página.';
+        }
+      } finally {
+        loading = false;
+      }
+    };
+    void loadComments();
+    moreButton?.addEventListener('click', () => void loadComments(true));
+
+    const renderWidget = () => {
+      try {
+        widgetId = turnstile().render(widget, {
+          sitekey: widget.dataset.sitekey,
+          size: "flexible",
+          callback: (value: string) => { token = value; updateButton(); },
+          'expired-callback': () => { token = ''; updateButton(); },
+          'error-callback': () => {
+            token = ''; updateButton();
+            status.textContent = 'Não foi possível verificar a segurança. Recarregue a página.';
+          },
+        });
+      } catch {
+        status.textContent = 'Não foi possível iniciar a verificação de segurança.';
+      }
+    };
+    if (turnstile()) renderWidget();
+    else {
+      const script = document.createElement('script');
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      script.async = false;
+      script.onload = () => renderWidget();
+      script.onerror = () => { status.textContent = 'Não foi possível carregar a verificação de segurança.'; };
+      document.head.append(script);
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (sending || !token) return;
+      const fields = new FormData(form);
+      const author_name = String(fields.get('nome') ?? '').trim();
+      const content = String(fields.get('mensagem') ?? '').trim();
+      if (author_name.length < 2 || author_name.length > 50 || content.length < 3 || content.length > 1000) {
+        status.textContent = 'Informe um nome de 2 a 50 caracteres e uma mensagem de 3 a 1000 caracteres.';
+        return;
+      }
+      sending = true;
+      updateButton();
+      status.textContent = 'Enviando comentário...';
+      try {
+        const { error } = await supabase.functions.invoke('submit-comment', {
+          body: { artist_slug: artist, author_name, content, turnstile_token: token },
+        });
+        if (error) throw error;
+        form.reset();
+        status.textContent = 'Comentário enviado! Aguarde a aprovação.';
+      } catch {
+        status.textContent = 'Não foi possível enviar o comentário. Tente novamente.';
+      } finally {
+        sending = false;
+        token = '';
+        updateButton();
+        if (widgetId !== undefined) turnstile()?.reset(widgetId);
+      }
+    });
+  }
+</script>
+
+<style>
+  .comments {
+    padding-block: clamp(2.5rem, 6vw, 4.5rem);
+  }
+
+  .comments__title {
+    font-weight: 800;
+    font-size: clamp(1.75rem, 1rem + 3vw, 2.75rem);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+  }
+
+  .comments__intro {
+    max-width: 38rem;
+    margin-top: 0.875rem;
+    font-size: 1.1875rem;
+  }
+
+  .comments__notice {
+    max-width: 38rem;
+    margin-top: 1.25rem;
+    padding: 0.875rem 1rem;
+    border-left: 0.25rem solid var(--acc, var(--tinta));
+    background: rgb(20 18 16 / 0.06);
+    font-family: var(--font-display);
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+
+  .comments__form {
+    max-width: 38rem;
+    margin-top: 1.75rem;
+  }
+
+  fieldset {
+    display: grid;
+    gap: 1.25rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+
+  .field {
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  label {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 0.9375rem;
+  }
+
+  input,
+  textarea {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border: 1.5px solid rgb(20 18 16 / 0.4);
+    border-radius: var(--radius);
+    background: #fffdf8;
+    color: var(--texto-papel);
+    font: inherit;
+    font-size: 1.0625rem;
+    line-height: 1.5;
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 8rem;
+  }
+
+  /* Estado desativado: continua legível, mas claramente inativo */
+  fieldset:disabled input,
+  fieldset:disabled textarea {
+    background: rgb(20 18 16 / 0.05);
+    border-style: dashed;
+    cursor: not-allowed;
+  }
+
+  fieldset:disabled label {
+    color: var(--texto-papel-2);
+  }
+
+  .btn[disabled] {
+    justify-self: start;
+    background: rgb(20 18 16 / 0.12);
+    color: var(--texto-papel-2);
+    cursor: not-allowed;
+  }
+  .comments__status, .comments__list {
+    max-width: 38rem;
+    margin-top: 1.25rem;
+  }
+  .comments__verification { min-width: 0; }
+  .field__count {
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    color: var(--texto-papel-2);
+    text-align: right;
+  }
+  .field__count.is-near {
+    color: var(--urucum);
+    font-weight: 600;
+  }
+  .comments__count {
+    max-width: 38rem;
+    margin-top: 2rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--tinta);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.0625rem;
+  }
+  .comments__count[hidden] { display: none; }
+  .comments__count + .comments__list { margin-top: 0; }
+  .comments__list-status { max-width: 38rem; margin-top: 0.75rem; font-family: var(--font-display); font-size: 0.9375rem; }
+  .comments__more { margin-top: 1rem; }
+  .comments__more[hidden] { display: none; }
+  .comments__list :global(.comment-entry) {
+    padding-block: 1rem;
+    border-bottom: 1px solid rgb(20 18 16 / 0.2);
+  }
+  .comments__list :global(time) {
+    display: block;
+    font-size: 0.875rem;
+    margin-block: 0.25rem;
+  }
+  .comments__list :global(p) {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+</style>

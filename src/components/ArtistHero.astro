@@ -1,0 +1,139 @@
+---
+// Abertura da página do artista: foto principal, nome e atalhos.
+import { withBase } from '../utils/url.js';
+
+const { artist } = Astro.props;
+const { name, alias, fullRole, photo, links = [] } = artist;
+---
+
+<section class="ahero" aria-labelledby="artista-nome">
+  <div class="wrap">
+    <a class="ahero__back" href={withBase('')}>
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+        <path
+          d="M13 8H4M7.5 4 3.5 8l4 4"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"></path>
+      </svg>
+      Início
+    </a>
+
+    <div class="ahero__grid">
+      <div class="ahero__media" data-enter>
+        <img
+          src={photo}
+          alt={`Retrato de ${name}`}
+          fetchpriority="high"
+          decoding="async"
+        />
+      </div>
+
+      <div class="ahero__text">
+        <h1 class="ahero__name" id="artista-nome" data-enter style="--d: 60ms">{name}</h1>
+        {alias && <p class="ahero__alias" data-enter style="--d: 90ms">{alias}</p>}
+        <p class="ahero__role" data-enter style="--d: 120ms">{fullRole}</p>
+
+        <nav class="ahero__actions" aria-label="Atalhos desta página" data-enter style="--d: 160ms">
+          <a class="btn btn--solid" href="#biografia">Ler a história</a>
+          {links.length > 0 && <a class="btn btn--line" href="#links">Onde encontrar</a>}
+        </nav>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .ahero {
+    padding-block: 0.25rem 2.5rem;
+  }
+
+  .ahero__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 0.9375rem;
+    color: var(--giz-claro);
+    text-decoration: none;
+  }
+
+  .ahero__grid {
+    display: grid;
+    gap: 1.5rem;
+    margin-top: 0.25rem;
+  }
+
+  .ahero__media {
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    background: var(--carvao-2);
+    border-radius: var(--radius);
+  }
+
+  .ahero__media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 25%;
+  }
+
+  .ahero__text {
+    display: grid;
+    gap: 0.625rem;
+    align-content: start;
+  }
+
+  .ahero__name {
+    font-weight: 800;
+    font-size: clamp(2.75rem, 1rem + 9vw, 6rem);
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+    overflow-wrap: anywhere;
+  }
+
+  .ahero__alias {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 0.8125rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--giz);
+  }
+
+  .ahero__role {
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    line-height: 1.35;
+    color: var(--giz-claro);
+  }
+
+  .ahero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+  }
+
+  /* Computador: abertura compacta, como um cartão de apresentação
+     (foto de perfil + informações lado a lado, centralizadas na vertical) */
+  @media (min-width: 64em) {
+    .ahero {
+      padding-block: 0.25rem 3rem;
+    }
+
+    .ahero__grid {
+      grid-template-columns: clamp(16.25rem, 22vw, 20rem) minmax(0, 1fr);
+      column-gap: clamp(2rem, 4vw, 3.5rem);
+      align-items: center;
+    }
+
+    .ahero__role {
+      font-size: 1.25rem;
+    }
+  }
+</style>

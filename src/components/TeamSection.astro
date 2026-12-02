@@ -1,0 +1,163 @@
+---
+// "Nossa equipe": apresentação editorial, sem fotos. Os dados ficam em src/data/team.js.
+import { team } from '../data/team.js';
+
+// Agrupa os integrantes por curso, mantendo a ordem de aparição
+const groups = [];
+for (const member of team.members) {
+  let group = groups.find((g) => g.course === member.course);
+  if (!group) {
+    group = { course: member.course, names: [] };
+    groups.push(group);
+  }
+  group.names.push(member.name);
+}
+
+const plural = (n) => `${n} ${n === 1 ? 'integrante' : 'integrantes'}`;
+---
+
+<section class="team" id="equipe" aria-labelledby="equipe-titulo">
+  <div class="wrap team__grid">
+    <header class="team__intro">
+      <p class="eyebrow">{team.group} · {team.institution}</p>
+      <h2 class="team__title" id="equipe-titulo">Nossa equipe</h2>
+      <p class="team__total">{plural(team.members.length)}</p>
+
+      <div class="team__advisor">
+        <p class="team__label">Orientador</p>
+        <p class="team__advisor-name">{team.advisor}</p>
+      </div>
+    </header>
+
+    <div class="team__groups">
+      {
+        groups.map((group, i) => (
+          <section class="cgroup" aria-labelledby={`curso-${i}`}>
+            <h3 class="cgroup__head" id={`curso-${i}`}>
+              <span class="cgroup__course">{group.course}</span>
+              <span class="cgroup__count">{plural(group.names.length)}</span>
+            </h3>
+            <ul class:list={['cgroup__list', { 'cgroup__list--cols': group.names.length > 3 }]} role="list">
+              {group.names.map((name) => (
+                <li class="cgroup__name">{name}</li>
+              ))}
+            </ul>
+          </section>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .team {
+    padding-block: clamp(3.5rem, 9vw, 7rem);
+    background: var(--tinta);
+  }
+
+  .team__grid {
+    display: grid;
+    gap: 2.5rem;
+  }
+
+  .team__title {
+    margin-top: 0.75rem;
+    font-weight: 800;
+    font-size: clamp(2rem, 1.2rem + 3.6vw, 3.75rem);
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+
+  .team__total {
+    margin-top: 0.75rem;
+    font-family: var(--font-display);
+    font-size: 1rem;
+    color: var(--giz);
+  }
+
+  .team__advisor {
+    margin-top: 1.75rem;
+    padding-top: 1rem;
+    border-top: 1px solid rgb(244 239 230 / 0.16);
+  }
+
+  .team__label {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 0.8125rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--giz);
+  }
+
+  .team__advisor-name {
+    margin-top: 0.35rem;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.25rem;
+    line-height: 1.25;
+  }
+
+  /* Grupos por curso -------------------------------------------------------- */
+  .cgroup + .cgroup {
+    margin-top: 2.5rem;
+  }
+
+  .cgroup__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 2px solid var(--amarelo);
+  }
+
+  .cgroup__course {
+    font-weight: 700;
+    font-size: 0.875rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .cgroup__count {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 0.875rem;
+    color: var(--giz);
+  }
+
+  .cgroup__name {
+    padding-block: 0.75rem;
+    border-bottom: 1px solid rgb(244 239 230 / 0.16);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(1.3rem, 1rem + 1.6vw, 1.9rem);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    break-inside: avoid;
+  }
+
+  @media (min-width: 48em) {
+    .cgroup__list--cols {
+      columns: 2;
+      column-gap: 2.5rem;
+    }
+  }
+
+  @media (min-width: 64em) {
+    .team__grid {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 2rem;
+      align-items: start;
+    }
+
+    .team__intro {
+      grid-column: 1 / 5;
+    }
+
+    .team__groups {
+      grid-column: 6 / 13;
+    }
+  }
+</style>

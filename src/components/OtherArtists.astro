@@ -1,0 +1,72 @@
+---
+// "Conheça outros artistas": reaproveita o ArtistCard da Home.
+import ArtistCard from './ArtistCard.astro';
+import { withBase } from '../utils/url.js';
+
+const { artists } = Astro.props;
+---
+
+<section class="others" aria-labelledby="outros-titulo">
+  <div class="wrap">
+    <header class="others__head">
+      <h2 class="others__title" id="outros-titulo">Conheça outros artistas</h2>
+      <a class="btn btn--line" href={withBase('#artistas')}>Ver todos na Home</a>
+    </header>
+
+    <ul class="others__grid" role="list">
+      {
+        artists.map((artist, index) => (
+          <li class="others__item">
+            <ArtistCard artist={artist} index={index} />
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .others {
+    padding-block: clamp(3rem, 8vw, 5.5rem);
+    border-top: 1px solid rgb(244 239 230 / 0.16);
+  }
+
+  .others__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .others__title {
+    font-weight: 700;
+    font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.125rem);
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+
+  .others__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem 0.5rem;
+    margin-inline: -0.5rem;
+  }
+
+  .others__item {
+    --poster-ratio: 3 / 4;
+  }
+
+  @media (min-width: 48em) {
+    .others__grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 2rem 1.25rem;
+      margin-inline: 0;
+    }
+
+    .others__item {
+      --poster-ratio: 4 / 5;
+    }
+  }
+</style>

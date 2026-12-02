@@ -1,0 +1,116 @@
+---
+// Modelo único das páginas individuais. O Astro gera uma página para cada
+// artista do artist-content.json (endereço: /artistas/<slug>/).
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ArtistHero from '../../components/ArtistHero.astro';
+import ArtistBio from '../../components/ArtistBio.astro';
+import PullQuote from '../../components/PullQuote.astro';
+import ArtistGallery from '../../components/ArtistGallery.astro';
+import ArtistLinks from '../../components/ArtistLinks.astro';
+import CommentsSection from '../../components/CommentsSection.astro';
+import OtherArtists from '../../components/OtherArtists.astro';
+import { artistList } from '../../data/artists.js';
+import { withBase } from '../../utils/url.js';
+import { getImageSize } from '../../utils/imageSize.js';
+import '../../styles/artist-page.css';
+
+export function getStaticPaths() {
+  return artistList.map((artist) => ({ params: { slug: artist.slug }, props: { artist } }));
+}
+
+const { artist } = Astro.props;
+
+// --- Preparação do texto (o conteúdo original é preservado) -----------------
+
+// Nomes de fontes que vieram coladas no fim de alguns parágrafos do material.
+// Em vez de apagá-los, são exibidos como "Fonte: ..." abaixo do parágrafo.
+const SOURCE_TAGS = ['Ilhéus Eventos', 'Polifonia Periférica', 'O Tabuleiro'];
+
+function splitSource(text) {
+  for (const tag of SOURCE_TAGS) {
+    if (text.endsWith(` ${tag}`)) return { text: text.slice(0, -tag.length).trim(), source: tag };
+  }
+  return { text, source: null };
+}
+
+// Subtítulos escritos TODOS EM MAIÚSCULAS passam para maiúscula só na inicial
+const sentenceCase = (h) => (h && h === h.toUpperCase() ? h.charAt(0) + h.slice(1).toLowerCase() : h);
+
+// Bloco sem subtítulo que só repete dados já mostrados na página (ex.: "Artista: ..." e
+// "Instagram: ..."). O Instagram continua na seção "Onde encontrar".
+const isRepeatedInfo = (s) =>
+  !s.heading && s.paragraphs.every((p) => /^(Artista|Instagram):/i.test(p.trim()));
+
+const sections = artist.sections
+  .filter((s) => !isRepeatedInfo(s))
+  .map((s) => ({ heading: sentenceCase(s.heading), paragraphs: s.paragraphs.map(splitSource) }));
+
+// A frase de destaque fica no meio da biografia
+const middle = sections.length > 2 ? Math.ceil(sections.length / 2) : sections.length;
+const firstPart = sections.slice(0, middle);
+const secondPart = sections.slice(middle);
+
+const quote = artist.quote?.replace(/^["“”\s]+|["“”\s]+$/g, '');
+
+// Fotos entre os textos da biografia (definidas em "bioPhotos" no artist-content.json):
+//   beforeQuote = antes da frase em destaque | afterQuote = depois dela.
+// Sem "path", nenhuma foto aparece. "afterSection" diz depois de qual seção (1 = a primeira
+// daquela parte). Legenda só aparece se for preenchida.
+function makeFigure(config, defaultAfter, partLength) {
+  if (!config?.path || partLength === 0) return null;
+  const after = Math.min(Math.max(Number(config.afterSection) || defaultAfter, 1), partLength);
+  return {
+    path: config.path,
+    src: withBase(config.path),
+    ...(getImageSize(config.path) ?? {}),
+    alt: config.alt?.trim() || `Fotografia de ${artist.name}`,
+    caption: config.caption?.trim() || '',
+    index: after - 1,
+  };
+}
+
+const figureBefore = makeFigure(artist.bioPhotos?.beforeQuote, 2, firstPart.length);
+const figureAfter = makeFigure(artist.bioPhotos?.afterQuote, 1, secondPart.length);
+const usedInBio = [figureBefore?.path, figureAfter?.path].filter(Boolean);
+
+// Galeria: o que sobrou (sem a foto principal e sem as usadas na biografia)
+const images = (artist.gallery ?? [])
+  .filter((path) => path !== artist.photoPath && !usedInBio.includes(path))
+  .map((path) => ({ src: withBase(path), ...(getImageSize(path) ?? {}) }));
+
+const others = artistList.filter((a) => a.slug !== artist.slug);
+const hasLinks = (artist.links ?? []).length > 0;
+---
+
+<BaseLayout title={`${artist.name} | Vozes e Identidade`} description={artist.title}>
+  <div class="artist-page" data-accent={artist.accent}>
+    <ArtistHero artist={artist} />
+    <ArtistBio id="biografia" title={artist.title} sections={firstPart} photo={figureBefore} />
+    {quote && <PullQuote quote={quote} signature={artist.signature} />}
+    {
+      secondPart.length > 0 && (
+        <ArtistBio id="biografia-continuacao" sections={secondPart} photo={figureAfter} />
+      )
+    }
+    {images.length > 0 && <ArtistGallery images={images} name={artist.name} />}
+
+    <div class="paper surface-paper">
+      {hasLinks && <ArtistLinks links={artist.links} name={artist.name} />}
+      <CommentsSection artist={artist} />
+    </div>
+
+    <OtherArtists artists={others} />
+  </div>
+</BaseLayout>
+
+<style>
+  .paper {
+    background: var(--papel);
+    color: var(--texto-papel);
+  }
+
+  /* Linha fina entre links e comentários */
+  .paper > :global(* + *) {
+    border-top: 1px solid rgb(20 18 16 / 0.15);
+  }
+</style>

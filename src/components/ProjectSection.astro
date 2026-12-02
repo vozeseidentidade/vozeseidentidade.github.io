@@ -1,0 +1,179 @@
+---
+import { site } from '../data/site.js';
+import { withBase } from '../utils/url.js';
+
+// Textos adaptados do documento oficial do projeto (introdução e objetivos).
+const goals = [
+  'Conhecer artistas e profissionais locais',
+  'Registrar histórias e trabalhos por meio da fotografia e de entrevistas',
+  'Combater preconceitos e estereótipos culturais',
+  'Aproximar a faculdade da comunidade',
+];
+---
+
+<section class="project surface-paper" id="projeto" aria-labelledby="projeto-title">
+  <div class="wrap">
+    <p class="eyebrow eyebrow--paper">O projeto</p>
+
+    <div class="project__grid">
+      <h2 class="project__statement" id="projeto-title">
+        Valorizar a cultura local e dar visibilidade a quem a <span class="mark">mantém viva</span>.
+      </h2>
+
+      <div class="project__context">
+        <p class="project__text">
+          O multiculturalismo está presente na convivência entre diferentes culturas, identidades e
+          formas de expressão. O projeto pretende conhecer e valorizar manifestações culturais
+          presentes na região, como hip-hop, fotografia, tranças, grafite, dança e música, mostrando
+          sua importância para a identidade e para a comunidade.
+        </p>
+        {site.showProjectLogo && (
+          <img class="project__logo" src={withBase(site.logoPath)} alt={site.name}
+            width="220" height="220" loading="lazy" decoding="async" />
+        )}
+      </div>
+    </div>
+
+    <div class="goals">
+      <h3 class="goals__title">O que buscamos</h3>
+      <ol class="goals__list" role="list">
+        {
+          goals.map((goal, i) => (
+            <li class="goal">
+              <span class="goal__n" aria-hidden="true">
+                {String(i + 1).padStart(2, '0')}
+              </span>
+              <p class="goal__text">{goal}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </div>
+</section>
+
+<style>
+  .project {
+    background: var(--papel);
+    color: var(--texto-papel);
+    padding-block: clamp(3.5rem, 9vw, 7rem);
+  }
+
+  .project__grid {
+    display: grid;
+    gap: 1.75rem;
+    margin-top: 1.5rem;
+  }
+
+  .project__statement {
+    font-weight: 800;
+    font-size: clamp(2rem, 1.2rem + 3.6vw, 3.75rem);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+  }
+
+  .project__text {
+    max-width: 38rem;
+    font-size: 1.1875rem;
+    color: var(--texto-papel);
+  }
+
+  .project__logo {
+    width: clamp(10rem, 30vw, 13.75rem);
+    height: auto;
+    object-fit: contain;
+    margin: 1.25rem auto 0;
+  }
+
+  .goals {
+    margin-top: clamp(3rem, 7vw, 5rem);
+    padding-top: 1.25rem;
+    border-top: 2px solid var(--tinta);
+  }
+
+  .goals__title {
+    font-weight: 700;
+    font-size: 0.8125rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--texto-papel-2);
+  }
+
+  .goals__list {
+    display: grid;
+    gap: 0;
+    margin-top: 1rem;
+  }
+
+  .goal {
+    display: flex;
+    gap: 1rem;
+    align-items: baseline;
+    padding-block: 1rem;
+    border-top: 1px solid rgb(20 18 16 / 0.2);
+  }
+
+  .goal:first-child {
+    border-top: 0;
+  }
+
+  .goal__n {
+    flex: none;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.9375rem;
+    letter-spacing: 0.06em;
+    color: var(--verde);
+  }
+
+  .goal__text {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.1875rem;
+    line-height: 1.3;
+  }
+
+  @media (min-width: 48em) {
+    .goals__list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 2.5rem;
+    }
+
+    .goal:nth-child(2) {
+      border-top: 0;
+    }
+  }
+
+  @media (min-width: 64em) {
+    .project__grid {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 2rem;
+      align-items: start;
+    }
+
+    .project__statement {
+      grid-column: 1 / 8;
+    }
+
+    .project__context {
+      grid-column: 9 / 13;
+      padding-top: 0.5rem;
+    }
+
+    .project__logo {
+      margin-inline: 0 auto;
+    }
+
+    .goals__list {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      column-gap: 2rem;
+    }
+
+    .goal {
+      flex-direction: column;
+      gap: 0.5rem;
+      border-top: 0;
+      padding-block: 0.5rem 0;
+    }
+  }
+</style>

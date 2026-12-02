@@ -1,0 +1,78 @@
+/* Estilos compartilhados pelas páginas individuais dos artistas.
+   Cor de acento: definida pelo atributo data-accent no contêiner da página. */
+
+.artist-page {
+  --acc: var(--giz);
+  --on-acc: var(--tinta);
+}
+
+.artist-page[data-accent='amarelo'] {
+  --acc: var(--amarelo);
+  --on-acc: var(--tinta);
+}
+
+.artist-page[data-accent='vermelho'] {
+  --acc: var(--urucum);
+  --on-acc: var(--papel);
+}
+
+.artist-page[data-accent='verde'] {
+  --acc: var(--verde);
+  --on-acc: var(--papel);
+}
+
+/* Botões ------------------------------------------------------------------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.875rem;
+  padding: 0.625rem 1.25rem;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  text-decoration: none;
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 160ms ease,
+    color 160ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn--solid {
+  background: var(--acc);
+  color: var(--on-acc);
+}
+
+.btn--line {
+  border-color: currentColor;
+  color: inherit;
+}
+
+.btn:active {
+  transform: scale(0.97);
+  transition-duration: 100ms;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn--solid:hover {
+    transform: translateY(-1px);
+  }
+
+  .btn--line:hover {
+    background: var(--papel);
+    color: var(--tinta);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .btn:active,
+  .btn--solid:hover {
+    transform: none;
+  }
+}

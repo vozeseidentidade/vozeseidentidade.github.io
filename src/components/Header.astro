@@ -1,0 +1,628 @@
+---
+import { site } from "../data/site.js";
+import { withBase } from "../utils/url.js";
+
+// Página atual (para marcar o artista aberto no menu suspenso)
+const current = Astro.url.pathname.replace(/\/+$/, "");
+const isCurrent = (href) =>
+  !href.includes("#") && href.replace(/\/+$/, "") === current;
+---
+
+<header class="header">
+  <div class="header__bar wrap">
+    <a
+      class="brand"
+      href={withBase("")}
+      aria-label={`${site.name}, página inicial`}
+    >
+      <img
+        class="brand__logo"
+        src={withBase(site.logoPath)}
+        alt=""
+        width="86"
+        height="86"
+      />
+      <span class="brand__name">Vozes <span>e Identidade</span></span>
+    </a>
+
+    <button
+      class="menu-button"
+      type="button"
+      aria-expanded="false"
+      aria-controls="menu"
+      data-menu-button
+    >
+      <span class="menu-button__label" data-menu-label>
+        Menu
+      </span>
+      <span class="menu-button__icon" aria-hidden="true">
+        <span></span>
+        <span></span>
+      </span>
+    </button>
+
+    <nav class="menu" id="menu" aria-label="Principal" data-menu>
+      <ul class="menu__list" role="list">
+        {site.nav.map((item, index) =>
+          item.children ? (
+            <li class="menu__item menu__item--sub" data-submenu>
+              <button
+                class="menu__link menu__trigger"
+                type="button"
+                aria-expanded="false"
+                aria-controls={`submenu-${index}`}
+                data-submenu-button
+              >
+                {item.label}
+                <svg
+                  class="menu__chevron"
+                  viewBox="0 0 12 12"
+                  width="12"
+                  height="12"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path
+                    d="m2.5 4.5 3.5 3.5 3.5-3.5"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.75"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </button>
+              <div class="submenu-clip">
+                <ul class="submenu" id={`submenu-${index}`} role="list">
+                  {item.children.map((child) => (
+                    <li
+                      class:list={[
+                        "submenu__item",
+                        { "submenu__item--all": child.all },
+                      ]}
+                    >
+                      <a
+                        class="submenu__link"
+                        href={child.href}
+                        aria-current={
+                          isCurrent(child.href) ? "page" : undefined
+                        }
+                      >
+                        {child.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </li>
+          ) : (
+            <li class="menu__item">
+              <a class="menu__link" href={item.href}>
+                {item.label}
+              </a>
+            </li>
+          ),
+        )}
+      </ul>
+      <p class="menu__note">
+        {site.name} · {site.tagline}
+      </p>
+    </nav>
+  </div>
+</header>
+
+<script>
+  const root = document.documentElement;
+  const button = document.querySelector("[data-menu-button]");
+  const menu = document.querySelector("[data-menu]");
+  const label = document.querySelector("[data-menu-label]");
+  const desktop = window.matchMedia("(min-width: 64em)");
+  const hoverCapable = window.matchMedia("(hover: hover) and (pointer: fine)");
+  const submenus = [...document.querySelectorAll("[data-submenu]")];
+
+  // --- Menu suspenso -------------------------------------------------------
+  function setSub(item, open) {
+    item.classList.toggle("is-open", open);
+    item
+      .querySelector("[data-submenu-button]")
+      .setAttribute("aria-expanded", String(open));
+    if (!open) delete item.dataset.pinned;
+  }
+
+  function closeSubs(except) {
+    submenus.forEach((item) => {
+      if (item !== except) setSub(item, false);
+    });
+  }
+
+  submenus.forEach((item) => {
+    const trigger = item.querySelector("[data-submenu-button]");
+    const links = [...item.querySelectorAll(".submenu__link")];
+    let timer;
+    const hoverMode = () => desktop.matches && hoverCapable.matches;
+
+    trigger.addEventListener("click", () => {
+      // No computador com mouse, o menu já abre ao passar o cursor: o clique o "fixa"
+      if (
+        hoverMode() &&
+        item.classList.contains("is-open") &&
+        !item.dataset.pinned
+      ) {
+        item.dataset.pinned = "1";
+        return;
+      }
+      const open = !item.classList.contains("is-open");
+      closeSubs(item);
+      setSub(item, open);
+      if (open && hoverMode()) item.dataset.pinned = "1";
+    });
+
+    item.addEventListener("mouseenter", () => {
+      if (!hoverMode()) return;
+      clearTimeout(timer);
+      closeSubs(item);
+      setSub(item, true);
+    });
+
+    item.addEventListener("mouseleave", () => {
+      if (!hoverMode() || item.dataset.pinned) return;
+      timer = setTimeout(() => setSub(item, false), 120);
+    });
+
+    // Teclado: seta para baixo abre e vai ao primeiro item; setas navegam dentro da lista
+    trigger.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        setSub(item, true);
+        links[0]?.focus();
+      }
+    });
+
+    item.addEventListener("keydown", (event) => {
+      const index = links.indexOf(document.activeElement);
+      if (index === -1) return;
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        links[(index + 1) % links.length].focus();
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        if (index === 0) trigger.focus();
+        else links[index - 1].focus();
+      } else if (event.key === "Home") {
+        event.preventDefault();
+        links[0].focus();
+      } else if (event.key === "End") {
+        event.preventDefault();
+        links[links.length - 1].focus();
+      }
+    });
+
+    // Quando o foco sai do item (Tab), o menu suspenso fecha
+    item.addEventListener("focusout", (event) => {
+      if (desktop.matches && !item.contains(event.relatedTarget))
+        setSub(item, false);
+    });
+  });
+
+  // Clicar fora fecha o menu suspenso (computador)
+  document.addEventListener("click", (event) => {
+    if (desktop.matches && !event.target.closest("[data-submenu]")) closeSubs();
+  });
+
+  // --- Menu em tela cheia (celular) ----------------------------------------
+  function setOpen(open) {
+    menu.classList.toggle("is-open", open);
+    root.classList.toggle("menu-open", open);
+    button.setAttribute("aria-expanded", String(open));
+    label.textContent = open ? "Fechar" : "Menu";
+    if (!open) closeSubs();
+  }
+
+  if (button && menu && label) {
+    button.addEventListener("click", () => {
+      setOpen(button.getAttribute("aria-expanded") !== "true");
+    });
+
+    // Tocar num link fecha o menu
+    menu.addEventListener("click", (event) => {
+      if (event.target.closest("a")) {
+        closeSubs();
+        setOpen(false);
+      }
+    });
+
+    // Esc: fecha o menu suspenso (computador) ou o menu do celular
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      const openSub = submenus.find((item) =>
+        item.classList.contains("is-open"),
+      );
+      if (openSub && desktop.matches) {
+        setSub(openSub, false);
+        openSub.querySelector("[data-submenu-button]").focus();
+        return;
+      }
+      if (button.getAttribute("aria-expanded") === "true") {
+        setOpen(false);
+        button.focus();
+      }
+    });
+
+    // Ao ir para a tela larga, tudo volta ao estado normal
+    desktop.addEventListener("change", () => {
+      setOpen(false);
+      closeSubs();
+    });
+  }
+</script>
+
+<style>
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--tinta);
+    border-bottom: 1px solid rgb(244 239 230 / 0.12);
+    color: var(--papel);
+    --ring: var(--amarelo);
+  }
+
+  .brand__logo {
+    width: 70px;
+    height: 70px;
+    object-fit: contain;
+  }
+
+  /* A barra cria seu próprio plano de empilhamento: o menu em tela cheia
+       fica atrás da logo e do botão, mas acima do resto da página. */
+  .header__bar {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: calc(var(--header-h) - 1px);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    line-height: 1;
+    text-decoration: none;
+  }
+
+  /* Botão do menu (celular) ------------------------------------------------ */
+  .menu-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 2.75rem;
+    padding-inline: 0.25rem;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1rem;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .menu-button__icon {
+    position: relative;
+    width: 1.25rem;
+    height: 0.625rem;
+  }
+
+  .menu-button__icon span {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background: var(--papel);
+    transition: transform 200ms var(--ease-out);
+  }
+
+  .menu-button__icon span:first-child {
+    top: 0;
+  }
+
+  .menu-button__icon span:last-child {
+    bottom: 0;
+  }
+
+  .menu-button[aria-expanded="true"] .menu-button__icon span:first-child {
+    transform: translateY(4px) rotate(45deg);
+  }
+
+  .menu-button[aria-expanded="true"] .menu-button__icon span:last-child {
+    transform: translateY(-4px) rotate(-45deg);
+  }
+
+  /* Menu em tela cheia (celular) ------------------------------------------- */
+  .menu {
+    position: fixed;
+    inset: var(--header-h) 0 0;
+    z-index: -1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 1.5rem var(--gutter) 2rem;
+    background: var(--tinta);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    opacity: 0;
+    visibility: hidden;
+    translate: 0 -8px;
+    /* Fechar é mais rápido do que abrir */
+    transition:
+      opacity 160ms var(--ease-out),
+      translate 160ms var(--ease-out),
+      visibility 0s linear 160ms;
+  }
+
+  .menu.is-open {
+    opacity: 1;
+    visibility: visible;
+    translate: 0 0;
+    transition:
+      opacity 220ms var(--ease-out),
+      translate 220ms var(--ease-out),
+      visibility 0s;
+  }
+
+  .menu__link {
+    display: block;
+    padding: 0.625rem 0;
+    border-bottom: 1px solid rgb(244 239 230 / 0.12);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(1.25rem, 5vw, 1.75rem);
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+  }
+
+  .menu__note {
+    margin-top: 2rem;
+    font-family: var(--font-display);
+    font-size: 0.875rem;
+    color: var(--giz);
+  }
+
+  /* "Artistas" no celular: linha que expande em lista (sanfona) ------------ */
+  .menu__trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    text-align: left;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .menu__chevron {
+    flex: none;
+    width: 0.5em;
+    height: 0.5em;
+    color: var(--amarelo);
+    transition: transform 200ms var(--ease-out);
+  }
+
+  .menu__item.is-open .menu__chevron {
+    transform: rotate(180deg);
+  }
+
+  .submenu-clip {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition:
+      grid-template-rows 180ms var(--ease-out),
+      visibility 0s linear 180ms;
+  }
+
+  .menu__item.is-open .submenu-clip {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition:
+      grid-template-rows 220ms var(--ease-out),
+      visibility 0s;
+  }
+
+  .submenu {
+    min-height: 0;
+    overflow: hidden;
+    margin: 0 0 0 0.25rem;
+    padding: 0;
+    border-left: 2px solid var(--amarelo);
+  }
+
+  .submenu__link {
+    display: block;
+    padding: 0.75rem 1rem;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.0625rem;
+    line-height: 1.2;
+    color: var(--papel);
+    text-decoration: none;
+  }
+
+  .submenu__item--all .submenu__link {
+    color: var(--papel);
+    font-weight: 700;
+  }
+
+  .submenu__link[aria-current="page"] {
+    color: var(--amarelo);
+  }
+
+  /* Telas largas: o menu vira uma linha horizontal ------------------------- */
+  @media (min-width: 64em) {
+    .brand__logo {
+      width: 86px;
+      height: 86px;
+    }
+
+    .menu-button {
+      display: none;
+    }
+
+    .menu {
+      position: static;
+      z-index: auto;
+      inset: auto;
+      padding: 0;
+      background: none;
+      overflow: visible;
+      opacity: 1;
+      visibility: visible;
+      translate: none;
+      transition: none;
+    }
+
+    .menu.is-open {
+      transition: none;
+    }
+
+    .menu__list {
+      display: flex;
+      gap: 0.25rem;
+    }
+
+    .menu__item {
+      position: relative;
+    }
+
+    .menu__link {
+      padding: 0.75rem 0.6rem;
+      border: 0;
+      border-radius: var(--radius);
+      font-weight: 600;
+      font-size: 0.875rem;
+      white-space: nowrap;
+      letter-spacing: 0;
+      color: var(--papel);
+      transition:
+        color 150ms ease,
+        background-color 150ms ease;
+    }
+
+    .menu__note {
+      display: none;
+    }
+
+    .menu__trigger {
+      width: auto;
+      gap: 0.4rem;
+      cursor: pointer;
+    }
+
+    .menu__chevron {
+      width: 0.75rem;
+      height: 0.75rem;
+      color: currentColor;
+    }
+
+    .menu__item.is-open > .menu__trigger {
+      color: var(--amarelo);
+    }
+
+    /* Painel do menu suspenso: compacto, na mesma linguagem do cabeçalho */
+    .submenu-clip {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      z-index: 5;
+      display: block;
+      min-width: 15rem;
+      padding-top: 0.375rem; /* ponte invisível: o cursor não "sai" do item ao descer */
+      opacity: 0;
+      visibility: hidden;
+      translate: 0 -6px;
+      transition:
+        opacity 140ms var(--ease-out),
+        translate 140ms var(--ease-out),
+        visibility 0s linear 140ms;
+    }
+
+    .menu__item.is-open .submenu-clip {
+      opacity: 1;
+      visibility: visible;
+      translate: 0 0;
+      transition:
+        opacity 180ms var(--ease-out),
+        translate 180ms var(--ease-out),
+        visibility 0s;
+    }
+
+    .submenu {
+      overflow: visible;
+      margin: 0;
+      padding: 0.375rem;
+      border: 1px solid rgb(244 239 230 / 0.16);
+      border-radius: var(--radius);
+      background: var(--tinta);
+      box-shadow: 0 10px 28px rgb(0 0 0 / 0.35);
+    }
+
+    .submenu__link {
+      display: flex;
+      align-items: center;
+      min-height: 2.75rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.375rem;
+      font-size: 1rem;
+      font-weight: 600;
+      transition:
+        color 150ms ease,
+        background-color 150ms ease;
+    }
+
+    .submenu__item--all {
+      margin-bottom: 0.25rem;
+      padding-bottom: 0.25rem;
+      border-bottom: 1px solid rgb(244 239 230 / 0.12);
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .menu__link:hover {
+      color: var(--amarelo);
+    }
+
+    .submenu__link:hover {
+      color: var(--amarelo);
+      background: var(--carvao);
+    }
+  }
+
+  .submenu__link:focus-visible {
+    outline-offset: -3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .menu,
+    .menu.is-open {
+      transition: opacity 120ms linear;
+      translate: none;
+    }
+
+    .submenu-clip,
+    .menu__item.is-open .submenu-clip,
+    .menu__chevron {
+      transition: none;
+    }
+  }
+  .brand { gap: 0.5rem; min-width: 0; }
+  .brand__logo { flex: none; }
+  .brand__name { font-family: var(--font-display); font-size: 0.875rem; font-weight: 800; text-transform: uppercase; line-height: 1.2; }
+  .brand__name span { color: var(--amarelo); }
+  @media (max-width: 24em) {
+    .brand__logo { width: 56px; height: 56px; }
+    .brand__name { max-width: 8rem; font-size: 0.75rem; }
+    .menu-button { font-size: 0.875rem; }
+  }
+  @media (min-width: 64em) {
+    .brand__name { white-space: nowrap; }
+    .header__bar { gap: 1rem; }
+    .menu__list { gap: 0; }
+  }
+</style>

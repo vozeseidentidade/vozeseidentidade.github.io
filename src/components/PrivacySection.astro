@@ -1,0 +1,50 @@
+---
+// Aviso informativo: sem formulários, controles ou novos serviços.
+---
+<section class="privacy surface-paper" id="privacidade" aria-labelledby="privacidade-title">
+  <div class="wrap privacy__grid">
+    <div>
+      <p class="eyebrow eyebrow--paper">Sobre o site</p>
+      <h2 id="privacidade-title">Privacidade e transparência</h2>
+    </div>
+    <div class="privacy__text">
+      <p>O Vozes e Identidade é um projeto acadêmico e cultural. Não é necessário criar uma conta para navegar ou conhecer os artistas.</p>
+      <p>Ao enviar um comentário, o nome ou apelido informado, a mensagem e a data de envio são armazenados por meio do Supabase. A equipe analisa os comentários antes da publicação; os aprovados ficam visíveis aos visitantes. Evite incluir informações pessoais ou confidenciais na mensagem.</p>
+      <p>Usamos o Cloudflare Turnstile para proteger os comentários contra spam e envios automatizados. A hospedagem, o serviço de verificação e o Google Fonts, utilizado para carregar as fontes do site, podem processar informações técnicas de acesso conforme suas políticas. Ao abrir links externos, aplicam-se as políticas dos respectivos serviços.</p>
+      <p>As imagens dos artistas são utilizadas com autorização para os fins acadêmicos e culturais do projeto.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .privacy {
+    background: var(--papel);
+    color: var(--texto-papel);
+    padding-block: clamp(2.5rem, 6vw, 4.5rem);
+  }
+  .privacy__grid {
+    display: grid;
+    gap: 1.25rem;
+  }
+  h2 {
+    margin-top: 0.75rem;
+    font-size: clamp(1.75rem, 1.1rem + 2.4vw, 2.75rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+  .privacy__text {
+    display: grid;
+    gap: 0.75rem;
+    max-width: 48rem;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+  }
+  @media (min-width: 56em) {
+    .privacy__grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr);
+      gap: 3rem;
+      align-items: start;
+    }
+  }
+</style>

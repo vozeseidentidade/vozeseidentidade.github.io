@@ -1,0 +1,20 @@
+---
+// Página inicial. Cada seção é um componente em src/components.
+// Para reordenar, trocar ou remover seções, basta mexer nesta lista.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Hero from '../components/Hero.astro';
+import ArtistLineup from '../components/ArtistLineup.astro';
+import ProjectSection from '../components/ProjectSection.astro';
+import TeamSection from '../components/TeamSection.astro';
+import ShareSection from '../components/ShareSection.astro';
+import PrivacySection from '../components/PrivacySection.astro';
+---
+
+<BaseLayout>
+  <Hero />
+  <ArtistLineup />
+  <ProjectSection />
+  <TeamSection />
+  <ShareSection />
+  <PrivacySection />
+</BaseLayout>

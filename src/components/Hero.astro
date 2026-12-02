@@ -1,0 +1,88 @@
+---
+import { site } from '../data/site.js';
+---
+
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap hero__grid">
+    <p class="eyebrow hero__eyebrow" data-enter>
+      Projeto de extensão · {site.institution}
+    </p>
+
+    <h1 class="hero__title" id="hero-title" data-enter style="--d: 60ms">
+      A cultura de <span class="mark">Itabuna e Ilhéus</span> tem nome e história.
+    </h1>
+
+    <p class="hero__lead" data-enter style="--d: 120ms">
+      Artistas e produtores culturais da região, suas histórias e suas produções.
+    </p>
+  </div>
+</section>
+
+<style>
+  /* Celular: abertura compacta para que os artistas apareçam já na primeira tela */
+  .hero {
+    padding-block: 1.25rem 1.25rem;
+  }
+
+  .hero__grid {
+    display: grid;
+    gap: 0.875rem;
+  }
+
+  .hero__title {
+    font-weight: 800;
+    font-size: clamp(2rem, 0.4rem + 7vw, 5rem);
+    line-height: 1.02;
+    letter-spacing: -0.025em;
+  }
+
+  .hero__lead {
+    max-width: 34rem;
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    color: var(--giz-claro);
+  }
+
+  @media (min-width: 48em) {
+    .hero {
+      padding-block: 2rem 2rem;
+    }
+
+    .hero__grid {
+      gap: 1.25rem;
+    }
+
+    .hero__lead {
+      font-size: 1.1875rem;
+    }
+  }
+
+  @media (min-width: 64em) {
+    .hero {
+      padding-block: 3.5rem 3.5rem;
+    }
+
+    .hero__grid {
+      grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+      grid-template-areas:
+        'eyebrow eyebrow'
+        'title lead';
+      column-gap: 4rem;
+      row-gap: 1.75rem;
+      align-items: end;
+    }
+
+    .hero__eyebrow {
+      grid-area: eyebrow;
+    }
+
+    .hero__title {
+      grid-area: title;
+    }
+
+    .hero__lead {
+      grid-area: lead;
+      padding-bottom: 0.5rem;
+    }
+  }
+</style>

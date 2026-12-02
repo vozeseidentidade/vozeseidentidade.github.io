@@ -1,0 +1,225 @@
+/* ==========================================================================
+   Vozes e Identidade · estilos globais
+   Conceito "Parede e papel": superfícies escuras (tinta) e claras (papel).
+   Mobile first: o CSS base é o do celular; telas maiores entram em @media.
+   ========================================================================== */
+
+:root {
+  /* Cores (provisórias; revisar com a logo em alta resolução) */
+  --tinta: #141210;
+  --carvao: #221f1c;
+  --carvao-2: #2e2a26;
+  --papel: #f4efe6;
+  --giz: #b9b3a8;
+  --giz-claro: #d8d2c6;
+  --texto-papel: #1c1a17;
+  --texto-papel-2: #5a544b;
+  --amarelo: #f2b01e;
+  --verde: #1f6b3a;
+  --urucum: #c9302a;
+  --cacau: #5a3a24;
+
+  /* Tipografia */
+  --font-display: 'Bricolage Grotesque', 'Arial Narrow', system-ui, sans-serif;
+  --font-text: 'Newsreader', Georgia, 'Times New Roman', serif;
+
+  /* Movimento */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+  /* Medidas */
+  --gutter: clamp(1.25rem, 5vw, 3rem);
+  --max: 80rem;
+  --header-h: 5rem;
+  --radius: 0.5rem;
+}
+
+@media (min-width: 56em) {
+  :root {
+    --header-h: 6rem;
+  }
+}
+
+/* Reset enxuto ------------------------------------------------------------ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  background: var(--tinta);
+  scroll-padding-top: calc(var(--header-h) + 1rem);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+html.menu-open {
+  overflow: hidden;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--tinta);
+  color: var(--papel);
+  font-family: var(--font-text);
+  font-size: 1.125rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+figure,
+blockquote {
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+}
+
+ul[role='list'],
+ol[role='list'] {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+/* Foco visível (teclado) ---------------------------------------------------- */
+:focus-visible {
+  outline: 3px solid var(--ring, var(--amarelo));
+  outline-offset: 3px;
+}
+
+/* Em superfícies claras, o anel de foco muda de cor */
+.surface-paper {
+  --ring: var(--tinta);
+}
+
+/* Utilitários -------------------------------------------------------------- */
+
+/* Largura do conteúdo, com margens iguais dos dois lados */
+.wrap {
+  width: min(100% - 2 * var(--gutter), var(--max));
+  margin-inline: auto;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--gutter);
+  top: 0.75rem;
+  z-index: 100;
+  padding: 0.75rem 1rem;
+  background: var(--amarelo);
+  color: var(--tinta);
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: var(--radius);
+  translate: 0 -200%;
+}
+
+.skip-link:focus-visible {
+  translate: 0 0;
+}
+
+/* Rótulo pequeno acima dos títulos */
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.8125rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--amarelo);
+}
+
+.eyebrow::before {
+  content: '';
+  width: 1.75rem;
+  height: 2px;
+  background: currentColor;
+}
+
+.eyebrow--paper {
+  color: var(--verde);
+}
+
+/* Sublinhado de "marcador" para destacar palavras-chave */
+.mark {
+  text-decoration: underline;
+  text-decoration-color: var(--amarelo);
+  text-decoration-thickness: 0.12em;
+  text-underline-offset: 0.14em;
+  text-decoration-skip-ink: none;
+}
+
+/* Entrada da página (uma vez, ao carregar) ---------------------------------- */
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+[data-enter] {
+  animation: rise 420ms var(--ease-out) backwards;
+  animation-delay: var(--d, 0ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-enter] {
+    animation: none;
+  }
+}

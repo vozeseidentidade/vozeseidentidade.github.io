@@ -1,0 +1,97 @@
+---
+// Seção dos artistas, logo abaixo da abertura da Home.
+// Celular: 2 colunas. Tablet: 3. Computador: 5.
+import ArtistCard from './ArtistCard.astro';
+import { artists } from '../data/artists.js';
+---
+
+<section class="lineup-section" id="artistas" aria-labelledby="artistas-title">
+  <div class="wrap">
+    <header class="lineup-head">
+      <h2 class="lineup-title" id="artistas-title">Conheça os artistas</h2>
+    </header>
+
+    <ul class="lineup" role="list">
+      {
+        artists.map((artist, index) => (
+          <li class="lineup__item" data-building={artist.status === 'em-construcao' ? '' : undefined}>
+            <ArtistCard artist={artist} index={index} />
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .lineup-section {
+    padding-bottom: clamp(3rem, 8vw, 6rem);
+  }
+
+  .lineup-head {
+    margin-bottom: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid rgb(244 239 230 / 0.16);
+  }
+
+  .lineup-title {
+    font-weight: 700;
+    font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.125rem);
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+
+  /* Celular: as fotos ganham largura (a grade avança um pouco sobre as margens) */
+  .lineup {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem 0.5rem;
+    margin-inline: -0.5rem;
+  }
+
+  .lineup__item {
+    --poster-ratio: 3 / 4;
+  }
+
+  .lineup__item[data-building] {
+    grid-column: 1 / -1;
+    padding-inline: 0.5rem;
+  }
+
+  /* Número ímpar de artistas: o último ocupa a largura toda (foto mais larga) */
+  @media (max-width: 47.99em) {
+    .lineup__item:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+      --poster-ratio: 5 / 4;
+    }
+  }
+
+  @media (min-width: 48em) {
+    .lineup__item {
+      --poster-ratio: 4 / 5;
+    }
+
+    .lineup-head {
+      margin-bottom: 1.5rem;
+      padding-top: 1.25rem;
+    }
+
+    .lineup {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 2.25rem 1.25rem;
+      margin-inline: 0;
+    }
+
+    .lineup__item[data-building] {
+      grid-column: auto;
+      padding-inline: 0;
+    }
+  }
+
+  @media (min-width: 64em) {
+    .lineup {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 2.5rem 1.25rem;
+    }
+  }
+</style>
